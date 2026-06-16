@@ -1,0 +1,31 @@
+from pyspark import pipelines as dp
+from pyspark.sql import functions as F
+
+
+@dp.materialized_view(
+    name="transportation.silver.city",
+    comment="Clean city data"
+)
+def city_silver():
+
+    city_df = spark.read.table(
+        "transportation.bronze.city"
+    )
+
+    return (
+        city_df
+        .select(
+            F.col("city_id").cast("int"),
+            F.trim(
+                F.col("city_name")
+            ).alias("city_name"),
+            F.col("ingest_datetime")
+        )
+        .dropDuplicates(
+            ["city_id"]
+        )
+        .withColumn(
+            "silver_processed_timestamp",
+            F.current_timestamp()
+        )
+    )
